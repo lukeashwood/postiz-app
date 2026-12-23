@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {!!process.env.DATAFAST_WEBSITE_ID && (
           <Script
             data-website-id={process.env.DATAFAST_WEBSITE_ID}
-            data-domain="postiz.com"
+            data-domain={new URL(process.env.FRONTEND_URL!).hostname}
             src="https://datafa.st/js/script.js"
             strategy="afterInteractive"
           />
@@ -89,6 +89,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           googleAdsId={process.env.NEXT_PUBLIC_GTM_ID}
           googleAdsTrialTracking={process.env.NEXT_PUBLIC_TRACKING_TRIAL}
           language={language}
+          termsUrl={process.env.TERMS_URL || ''}
+          privacyUrl={process.env.PRIVACY_URL || ''}
           recaptchaSiteKey={process.env.RECAPTCHA_SITE_KEY || ''}
           automations={automationsEnabled()}
           mediaProcessing={
@@ -105,7 +107,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <LinkedInPixelComponent />
             <GoogleTagManagerComponent gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
             <Plausible
-              domain={!!process.env.IS_GENERAL ? 'postiz.com' : 'gitroom.com'}
+              domain={new URL(process.env.FRONTEND_URL!).hostname}
             >
               <LayoutContext>
                 <UtmSaver />

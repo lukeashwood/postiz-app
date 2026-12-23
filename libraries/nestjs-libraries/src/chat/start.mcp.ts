@@ -226,7 +226,7 @@ export const startMcp = async (app: INestApplication) => {
   const openAiResources = withOpenAiMeta(appResources);
 
   const serverConfig = {
-    name: 'Postiz MCP',
+    name: 'Zen Social MCP',
     version: '1.0.0',
     tools,
     agents: { postiz: agent },
@@ -240,7 +240,7 @@ export const startMcp = async (app: INestApplication) => {
   // exposed as an annotation-less catch-all ask_postiz tool, which the
   // ChatGPT and Claude directory reviews reject
   const oauthServer = new MCPServer({
-    name: 'Postiz MCP',
+    name: 'Zen Social MCP',
     version: '1.0.0',
     protocolVersion: '2026-07-28',
     tools,
@@ -253,7 +253,7 @@ export const startMcp = async (app: INestApplication) => {
   const { [CLIPPING_WIDGET_URI]: hiddenWidget, ...claudeAppResources } = appResources;
 
   const claudeOauthServer = new MCPServer({
-    name: 'Postiz MCP',
+    name: 'Zen Social MCP',
     version: '1.0.0',
     protocolVersion: '2026-07-28',
     tools: claudeTools,
@@ -267,13 +267,13 @@ export const startMcp = async (app: INestApplication) => {
   if (selfHostedRelayEnabled()) {
     const selfHostedTools = mcpRelayService.tools(agentTools);
     selfHostedServer = new MCPServer({
-      name: 'Postiz MCP',
+      name: 'Zen Social MCP',
       version: '1.0.0',
       protocolVersion: '2026-07-28',
       tools: selfHostedTools,
     });
     claudeSelfHostedServer = new MCPServer({
-      name: 'Postiz MCP',
+      name: 'Zen Social MCP',
       version: '1.0.0',
       protocolVersion: '2026-07-28',
       tools: withoutClaudeHidden(selfHostedTools),
@@ -383,7 +383,7 @@ export const startMcp = async (app: INestApplication) => {
   // No self-hosted server: an instance can't limit a connection to a platform
   for (const platform of integrationManager.getPlatforms()) {
     const platformServer = new MCPServer({
-      name: `Postiz MCP - ${platform.name}`,
+      name: `Zen Social MCP - ${platform.name}`,
       version: '1.0.0',
       protocolVersion: '2026-07-28',
       tools: {

@@ -17,7 +17,7 @@ export class UploadFromUrlTool implements AgentToolInterface {
       id: 'uploadFromUrlTool',
       description: platform
         ? `Uploads a remote image or video into the media library from a public http(s) URL. Local files and private hosts are not supported.
-Post attachments have to be hosted by Postiz, and this makes an external media URL usable as one.
+Post attachments have to be hosted by Zen Social, and this makes an external media URL usable as one.
 Returns the hosted media { id, path, status }, usable as an attachment (or as the src of an <img> in the content, for channels whose pictures go inside the content), or { error } on failure.
 With adjust set to true (off by default) the media is adjusted to the platforms' limits after the upload, for media a platform may reject as too large, too small or in an unsupported encoding: videos get their short side scaled to 1080 px (up or down, long side at most 1920 px) and are re-encoded to H.264 MP4 with AAC audio at up to 60 fps; images are only scaled down (short side at most 1080 px, long side at most 1920 px) and keep their format. GIF, AVIF, BMP and TIFF files are stored as uploaded.
 Without adjust the status is "ready" and the path is usable immediately. With adjust the status is "processing" until the adjusted file replaces the original at the same path, usually within seconds. A post published while it is processing uses the original, unadjusted file.`
