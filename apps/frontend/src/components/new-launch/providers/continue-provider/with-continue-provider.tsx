@@ -242,8 +242,8 @@ export function withContinueProvider<TItem, TSelection>(
                   'flex flex-col w-full text-center gap-[10px] border border-input p-[10px] rounded-[8px]',
                   disabled || full
                     ? 'opacity-50 cursor-not-allowed'
-                    : 'hover:bg-seventh',
-                  selected && 'bg-seventh border-primary'
+                    : 'hover:bg-seventh hover:text-white',
+                  selected && 'bg-seventh text-white border-primary'
                 )}
                 onClick={disabled || full ? undefined : handleSelect(item)}
                 {...(full

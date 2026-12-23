@@ -86,7 +86,7 @@ export const AnalyticsChart: FC<{
             pointRadius: 0,
             pointHoverRadius: 4,
             pointHoverBackgroundColor: '#433BBE',
-            pointHoverBorderColor: dark ? '#1e1d1d' : '#ffffff',
+            pointHoverBorderColor: dark ? '#232321' : '#ffffff',
             pointHoverBorderWidth: 2,
           },
           {
@@ -138,7 +138,7 @@ export const AnalyticsChart: FC<{
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: dark ? '#1e1d1d' : '#ffffff',
+            backgroundColor: dark ? '#232321' : '#ffffff',
             titleColor: dark ? '#ffffff' : '#000000',
             bodyColor: dark ? '#9c9c9c' : '#777b7f',
             borderColor: grid,

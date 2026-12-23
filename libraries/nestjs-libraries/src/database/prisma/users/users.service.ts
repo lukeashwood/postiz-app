@@ -190,8 +190,8 @@ export class UsersService {
     return this._usersRepository.updateTimezone(userId, body);
   }
 
-  // Off while the url is empty: Zen Social has no review page yet. Every user is asked on the same schedule, whatever their posts
-  // did: review platforms don't allow asking only the customers who are happy
+  // Off while the url is empty: Zen Social has no review page yet. Every user
+  // is asked on the same schedule, whatever their posts did: review platforms don't allow asking only the customers who are happy
   private reviewAskSettings() {
     return {
       url: '',

@@ -785,33 +785,6 @@ html[dir='rtl'] [dir='ltr'] {
   color: var(--new-btn-text) !important;
 }
 
-@keyframes marquee-up {
-  0% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(-50%);
-  }
-}
-
-@keyframes marquee-down {
-  0% {
-    transform: translateY(-50%);
-  }
-  100% {
-    transform: translateY(0%);
-  }
-}
-
-.blackGradBottomBg {
-  background: linear-gradient(180deg, #0e0e0e 0%, rgba(14, 14, 14, 0) 100%);
-  rotate: 180deg;
-}
-
-.blackGradTopBg {
-  background: linear-gradient(180deg, #0e0e0e 0%, rgba(14, 14, 14, 0) 100%);
-}
-
 .billing-form input {
   background: transparent !important;
 }
@@ -881,5 +854,8 @@ html[dir='rtl'] [dir='ltr'] {
 .bg-btnPrimary,
 .bg-forth,
 .bg-ai {
-  background-image: linear-gradient(180deg, #433bbe 0%, #363098 100%);
+  // a button that sets another colour, or is disabled, keeps that colour
+  &:not([class*='!bg-']):not([class*='bg-red-']):not(:disabled) {
+    background-image: linear-gradient(180deg, #433bbe 0%, #363098 100%);
+  }
 }
