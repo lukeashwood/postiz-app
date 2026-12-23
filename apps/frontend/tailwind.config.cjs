@@ -128,7 +128,17 @@ module.exports = {
         loginBg: 'url(/auth/bg-login.png)',
       },
       fontFamily: {
-        sans: ['Helvetica Neue'],
+        // the Zen Commerce font stack
+        sans: [
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          '"Segoe UI"',
+          'Roboto',
+          '"Helvetica Neue"',
+          'Arial',
+          'sans-serif',
+        ],
       },
       animation: {
         fade: 'fadeOut 0.5s ease-in-out',
@@ -148,6 +158,9 @@ module.exports = {
         yellowToast: '0px 0px 50px rgba(252, 186, 3, 0.3)',
         greenToast: '0px 0px 50px rgba(60, 124, 90, 0.3)',
         menu: 'var(--menu-shadow)',
+        button: 'var(--button-shadow)',
+        input: 'var(--input-shadow)',
+        card: 'var(--card-shadow)',
         previewShadow: 'var(--preview-box-shadow)',
       },
       dropShadow: {

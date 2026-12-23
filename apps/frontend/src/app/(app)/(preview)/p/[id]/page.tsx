@@ -5,6 +5,7 @@ import { Metadata } from 'next';
 import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
+import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
 import Link from 'next/link';
 import { CommentsComponents } from '@gitroom/frontend/components/preview/comments.components';
 import { PreviewCommentsProvider } from '@gitroom/frontend/components/preview/preview.comments.context';
@@ -67,12 +68,7 @@ export default async function Auth(
             href="/"
             className="flex items-center gap-[10px] text-textColor"
           >
-            <div className="w-[44px]">
-              <SafeImage src={'/zen-social.svg'} width={44} height={44} alt="Logo" />
-            </div>
-            <div>
-              <div className="text-[22px] font-[600]">Zen Social</div>
-            </div>
+            <LogoTextComponent />
           </Link>
           <div className="flex-1" />
           <div className="flex items-center gap-[20px] text-[14px] text-textItemBlur">

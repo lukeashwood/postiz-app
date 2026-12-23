@@ -1187,6 +1187,7 @@
   "sign_in_failed_try_again": "We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.",
   "write_it_once": "Write it once.",
   "post_it_everywhere": "Post it everywhere.",
+  "made_by_zen_commerce": "Made by Zen Commerce",
   "source_code": "Source code",
   "watch_postiz_tutorial_description": "A short walkthrough recorded for Postiz, the open source app Zen Social is built on"
 }
