@@ -1,3 +1,11 @@
+# Zen Social
+
+Write a post once and publish it to Facebook, Instagram, TikTok, X, LinkedIn and more, now or on a schedule.
+
+Zen Social is a modified version of [Postiz](https://github.com/gitroomhq/postiz-app), used under the [AGPL-3.0 licence](LICENSE). It is not run or endorsed by the Postiz team. The original Postiz README follows.
+
+---
+
 <p align="center">
   <a href="https://postiz.com/" target="_blank">
   <picture>

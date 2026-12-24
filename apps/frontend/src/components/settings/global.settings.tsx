@@ -2,8 +2,10 @@
 
 import React from 'react';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import dynamic from 'next/dynamic';
 import AuthenticationComponent from '@gitroom/frontend/components/settings/authentication.component';
+import PasskeysComponent from '@gitroom/frontend/components/settings/passkeys.component';
 import EmailNotificationsComponent from '@gitroom/frontend/components/settings/email-notifications.component';
 import ShortlinkPreferenceComponent from '@gitroom/frontend/components/settings/shortlink-preference.component';
 import AutoLinkPreviewComponent from '@gitroom/frontend/components/settings/auto-link-preview.component';
@@ -18,10 +20,12 @@ const MetricComponent = dynamic(
 
 export const GlobalSettings = () => {
   const t = useT();
+  const { isGeneral, genericOauth } = useVariables();
   return (
     <div className="flex flex-col">
       <h3 className="text-[20px]">{t('global_settings', 'Global Settings')}</h3>
       <AuthenticationComponent />
+      {isGeneral && !genericOauth && <PasskeysComponent />}
       <MetricComponent />
       <EmailNotificationsComponent />
       <ShortlinkPreferenceComponent />

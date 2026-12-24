@@ -6,7 +6,6 @@ import 'react-tooltip/dist/react-tooltip.css';
 import '@copilotkit/react-ui/styles.css';
 import LayoutContext from '@gitroom/frontend/components/layout/layout.context';
 import { ReactNode } from 'react';
-import { jakartaSans } from '@gitroom/frontend/fonts/plus-jakarta-sans/plus.jakarta.sans.font';
 import PlausibleProvider from 'next-plausible';
 import clsx from 'clsx';
 import { VariableContextComponent } from '@gitroom/react/helpers/variable.context';
@@ -40,7 +39,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {!!process.env.DATAFAST_WEBSITE_ID && (
           <Script
             data-website-id={process.env.DATAFAST_WEBSITE_ID}
-            data-domain="postiz.com"
+            data-domain={new URL(process.env.FRONTEND_URL!).hostname}
             src="https://datafa.st/js/script.js"
             strategy="afterInteractive"
           />
@@ -48,7 +47,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </head>
       <ChangeDirClient />
       <body
-        className={clsx(jakartaSans.className, 'dark text-primary !bg-primary')}
+        className={clsx(
+          'font-sans text-primary !bg-primary',
+          cookieStore.get('mode')?.value === 'dark' ? 'dark' : 'light'
+        )}
       >
         <VariableContextComponent
           storageProvider={
@@ -89,6 +91,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           googleAdsId={process.env.NEXT_PUBLIC_GTM_ID}
           googleAdsTrialTracking={process.env.NEXT_PUBLIC_TRACKING_TRIAL}
           language={language}
+          termsUrl={process.env.TERMS_URL || ''}
+          privacyUrl={process.env.PRIVACY_URL || ''}
           recaptchaSiteKey={process.env.RECAPTCHA_SITE_KEY || ''}
           automations={automationsEnabled()}
           mediaProcessing={
@@ -105,7 +109,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <LinkedInPixelComponent />
             <GoogleTagManagerComponent gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
             <Plausible
-              domain={!!process.env.IS_GENERAL ? 'postiz.com' : 'gitroom.com'}
+              domain={new URL(process.env.FRONTEND_URL!).hostname}
             >
               <LayoutContext>
                 <UtmSaver />

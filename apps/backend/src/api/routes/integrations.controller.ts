@@ -154,6 +154,9 @@ export class IntegrationsController {
             stripLinks: !!findIntegration?.stripLinks?.(),
             picture: p.picture || '/no-picture.jpg',
             identifier: p.providerIdentifier,
+            order: this._integrationManager.getProviderOrder(
+              p.providerIdentifier
+            ),
             inBetweenSteps: this._integrationService.needsPageSelection(
               p,
               findIntegration

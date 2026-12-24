@@ -19,6 +19,7 @@ import { AuthService } from '@gitroom/backend/services/auth/auth.service';
 import { ForgotReturnPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot-return.password.dto';
 import { ForgotPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot.password.dto';
 import { ResendActivationDto } from '@gitroom/nestjs-libraries/dtos/auth/resend-activation.dto';
+import { LoginPasskeyDto } from '@gitroom/nestjs-libraries/dtos/passkeys/passkey.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
@@ -157,6 +158,79 @@ export class AuthController {
         body,
         ip,
         userAgent,
+        getOrgFromCookie
+      );
+
+      response.cookie('auth', jwt, {
+        domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+        ...(!process.env.NOT_SECURED
+          ? {
+              secure: true,
+              httpOnly: true,
+              sameSite: 'none',
+            }
+          : {}),
+        expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+      });
+
+      if (process.env.NOT_SECURED) {
+        response.header('auth', jwt);
+      }
+
+      if (typeof addedOrg !== 'boolean' && addedOrg?.organizationId) {
+        response.cookie('showorg', addedOrg.organizationId, {
+          domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+          ...(!process.env.NOT_SECURED
+            ? {
+                secure: true,
+                httpOnly: true,
+                sameSite: 'none',
+              }
+            : {}),
+          expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+        });
+
+        if (process.env.NOT_SECURED) {
+          response.header('showorg', addedOrg.organizationId);
+        }
+      }
+
+      response.header('reload', 'true');
+      response.status(200).json({
+        login: true,
+      });
+    } catch (e: any) {
+      response.status(400).type('text/plain').send(e.message);
+    }
+  }
+
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 100, ttl: 3600000 } })
+  @Post('/passkey/options')
+  async passkeyOptions() {
+    return this._authService.passkeyOptions();
+  }
+
+  @UseGuards(ThrottlerRealIpGuard)
+  @Throttle({ default: { limit: 100, ttl: 3600000 } })
+  @Post('/passkey')
+  async passkeyLogin(
+    @Req() req: Request,
+    @Body() body: LoginPasskeyDto,
+    @Res({ passthrough: false }) response: Response
+  ) {
+    // a cross-site form post can spoof any body field, a json body cannot
+    if (!req.is('application/json')) {
+      return response.status(400).send('Invalid request');
+    }
+
+    try {
+      const getOrgFromCookie = this._authService.getOrgFromCookie(
+        req?.cookies?.org
+      );
+
+      const { jwt, addedOrg } = await this._authService.passkeyLogin(
+        body,
         getOrgFromCookie
       );
 

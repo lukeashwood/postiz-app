@@ -32,7 +32,7 @@ export const FarcasterProvider = () => {
   return (
     <div
       onClick={open}
-      className={`cursor-pointer bg-white h-[52px] flex-1 rounded-[10px] flex justify-center items-center text-[#0E0E0E] gap-[5px]`}
+      className={`cursor-pointer bg-white border border-newTableBorder shadow-button h-[52px] flex-1 rounded-[10px] flex justify-center items-center text-[#0E0E0E] gap-[5px]`}
     >
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -190,7 +190,7 @@ export const FarcasterApproval: FC<{
       <div className="max-w-[400px]">
         {t(
           'farcaster_scan_instructions',
-          'Scan the QR code with your phone, or copy the link and open it on your phone, then approve Postiz in the Farcaster app.'
+          'Scan the QR code with your phone, or copy the link and open it on your phone, then approve Zen Social in the Farcaster app.'
         )}
       </div>
       <Button onClick={copyLink}>

@@ -128,6 +128,8 @@ export function RegisterAfter({
     neynarClientId,
     appleClientId,
     billingEnabled,
+    termsUrl,
+    privacyUrl,
   } = useVariables();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -195,7 +197,7 @@ export function RegisterAfter({
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col flex-1">
           <div>
-            <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
+            <h1 className="text-[32px] font-[700] -tracking-[0.8px] text-start cursor-pointer">
               {t('sign_up', 'Sign Up')}
             </h1>
           </div>
@@ -224,7 +226,7 @@ export function RegisterAfter({
                 <div
                   className={`absolute z-[1] justify-center items-center w-full start-0 -top-[4px] flex`}
                 >
-                  <div className="px-[16px]">{t('or', 'or')}</div>
+                  <div className="px-[16px] bg-newBgColorInner">{t('or', 'or')}</div>
                 </div>
               </div>
             )}
@@ -258,30 +260,32 @@ export function RegisterAfter({
                   placeholder={t('label_company', 'Company')}
                 />
               </div>
-              <div className={clsx('text-[12px]')}>
-                {t(
-                  'by_registering_you_agree_to_our',
-                  'By registering you agree to our'
-                )}
-                &nbsp;
-                <a
-                  href={`https://postiz.com/terms`}
-                  className="underline hover:font-bold"
-                  rel="nofollow"
-                >
-                  {t('terms_of_service', 'Terms of Service')}
-                </a>
-                &nbsp;
-                {t('and', 'and')}&nbsp;
-                <a
-                  href={`https://postiz.com/privacy`}
-                  rel="nofollow"
-                  className="underline hover:font-bold"
-                >
-                  {t('privacy_policy', 'Privacy Policy')}
-                </a>
-                &nbsp;
-              </div>
+              {!!termsUrl && !!privacyUrl && (
+                <div className={clsx('text-[12px]')}>
+                  {t(
+                    'by_registering_you_agree_to_our',
+                    'By registering you agree to our'
+                  )}
+                  &nbsp;
+                  <a
+                    href={termsUrl}
+                    className="underline hover:font-bold"
+                    rel="nofollow"
+                  >
+                    {t('terms_of_service', 'Terms of Service')}
+                  </a>
+                  &nbsp;
+                  {t('and', 'and')}&nbsp;
+                  <a
+                    href={privacyUrl}
+                    rel="nofollow"
+                    className="underline hover:font-bold"
+                  >
+                    {t('privacy_policy', 'Privacy Policy')}
+                  </a>
+                  &nbsp;
+                </div>
+              )}
               <div className="text-center mt-6">
                 <div className="w-full flex">
                   <Button

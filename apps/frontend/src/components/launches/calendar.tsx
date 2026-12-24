@@ -46,7 +46,7 @@ import { timer } from '@gitroom/helpers/utils/timer';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
-import { groupBy, sortBy, uniqBy } from 'lodash';
+import { groupBy, sortBy, uniq, uniqBy } from 'lodash';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import {
   isBrandMark,
@@ -69,7 +69,10 @@ import {
   newDayjs,
 } from '@gitroom/frontend/components/layout/set.timezone';
 import { Button } from '@gitroom/react/form/button';
-import { ChevronUpIcon } from '@gitroom/frontend/components/ui/icons';
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+} from '@gitroom/frontend/components/ui/icons';
 
 // Extend dayjs with necessary plugins
 extend(isSameOrAfter);
@@ -107,7 +110,7 @@ export const hours = Array.from(
 
 // The current time badge at the start of the now line
 const NowTime: FC<{ time: string }> = ({ time }) => (
-  <div className="rounded-[6px] bg-newTableTextFocused px-[6px] text-[12px] leading-[20px] font-[500] text-black whitespace-nowrap">
+  <div className="rounded-[6px] bg-btnPrimary px-[6px] text-[12px] leading-[20px] font-[500] text-white whitespace-nowrap">
     {time}
   </div>
 );
@@ -145,11 +148,11 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
         >
           {index === todayIndex ? (
             <>
-              <div className="w-[3px] h-[12px] rounded-full bg-newTableTextFocused" />
-              <div className="flex-1 h-[3px] bg-newTableTextFocused" />
+              <div className="w-[3px] h-[12px] rounded-full bg-btnPrimary" />
+              <div className="flex-1 h-[3px] bg-btnPrimary" />
             </>
           ) : (
-            <div className="flex-1 h-[1px] bg-newTableTextFocused opacity-40" />
+            <div className="flex-1 h-[1px] bg-btnPrimary opacity-40" />
           )}
         </div>
       ))}
@@ -170,7 +173,7 @@ const DayNowLine: FC<{ now: dayjs.Dayjs; className?: string }> = ({
   >
     {/* same format as the slot labels */}
     <NowTime time={now.format(isUSCitizen() ? 'hh:mm A' : 'LT')} />
-    <div className="flex-1 h-[3px] bg-newTableTextFocused" />
+    <div className="flex-1 h-[3px] bg-btnPrimary" />
   </div>
 );
 
@@ -277,14 +280,22 @@ export const usePostActions = (
     [modal, t]
   );
 
+  // a card of several channels deletes the post from all of them
   const deletePost = useCallback(
-    (post: any) => async () => {
+    (post: any, batch: any[] = [post]) => async () => {
+      const groups = uniq(batch.map((p) => p.group));
       if (
         !(await deleteDialog(
-          t(
-            'are_you_sure_you_want_to_delete_post',
-            'Are you sure you want to delete post?'
-          ),
+          groups.length > 1
+            ? t(
+                'are_you_sure_you_want_to_delete_post_channels',
+                'Are you sure you want to delete this post from {{channels}} channels?',
+                { channels: groups.length }
+              )
+            : t(
+                'are_you_sure_you_want_to_delete_post',
+                'Are you sure you want to delete post?'
+              ),
           undefined,
           undefined,
           undefined,
@@ -294,9 +305,13 @@ export const usePostActions = (
         return;
       }
 
-      await fetch(`/posts/${post.group}`, {
-        method: 'DELETE',
-      });
+      await Promise.all(
+        groups.map((group) =>
+          fetch(`/posts/${group}`, {
+            method: 'DELETE',
+          })
+        )
+      );
 
       toaster.show(
         t('post_deleted_successfully', 'Post deleted successfully'),
@@ -574,7 +589,7 @@ export const WeekView = () => {
                 )}
               >
                 {day.day === newDayjs().format('L') && (
-                  <div className="w-[6px] h-[6px] bg-newTableTextFocused rounded-full" />
+                  <div className="w-[6px] h-[6px] bg-btnPrimary rounded-full" />
                 )}
                 {day.day}
               </div>
@@ -789,7 +804,6 @@ export const CalendarColumn: FC<{
   const t = useT();
 
   const { getDate, randomHour } = props;
-  const user = useUser();
   const {
     integrations,
     posts,
@@ -805,8 +819,6 @@ export const CalendarColumn: FC<{
   const modal = useModals();
   const fetch = useFetch();
 
-  // Use shared post actions hook
-  const { editPost, deletePost, copyDebugJson, openStatistics, openMissingRelease, openPost } = usePostActions();
   const postList = useMemo(() => {
     if (display === 'week') {
       const start = getDate.startOf('hour').valueOf();
@@ -822,6 +834,27 @@ export const CalendarColumn: FC<{
       (post) => postDates.get(post).format(format) === cell
     );
   }, [posts, postDates, display, getDate]);
+  // the channels a post goes out to at the same time are one card, in the
+  // order of the channels list. A post saved before batches existed, or a
+  // channel moved to another time, is a card of its own
+  const batchList = useMemo(
+    () =>
+      sortBy(
+        Object.values(
+          groupBy(
+            postList,
+            (post) =>
+              `${post.batchId || post.id}-${postDates.get(post).valueOf()}`
+          )
+        ).map((batch) =>
+          sortBy(batch, (post) =>
+            integrations.findIndex((p) => p.id === post.integration?.id)
+          )
+        ),
+        (batch) => postDates.get(batch[0]).valueOf()
+      ),
+    [postList, postDates, integrations]
+  );
   const [showAll, setShowAll] = useState(false);
   const showAllFunc = useCallback(() => {
     setShowAll(true);
@@ -831,10 +864,10 @@ export const CalendarColumn: FC<{
   }, []);
   const list = useMemo(() => {
     if (showAll) {
-      return postList;
+      return batchList;
     }
-    return postList.slice(0, 3);
-  }, [postList, showAll]);
+    return batchList.slice(0, 3);
+  }, [batchList, showAll]);
 
   // currentHour comes from one shared clock, so passed hours get blocked
   // while the calendar stays open
@@ -848,16 +881,20 @@ export const CalendarColumn: FC<{
     drop: async (item: any) => {
       if (isBeforeNow) return;
 
-      // Find the post to check its state
-      const post = posts.find((p) => p.id === item.id);
+      // a card of several channels moves all of them
+      const ids: string[] = item.ids || [item.id];
       let action: 'schedule' | 'update' = 'schedule';
 
-      // Check if post is already published or queued in the past
-      if (
-        post &&
-        (post.state === 'PUBLISHED' ||
-          (post.state === 'QUEUE' && dayjs().isAfter(dayjs.utc(post.publishDate))))
-      ) {
+      // Check if a post is already published or queued in the past, the
+      // question is only about those channels, the others are rescheduled
+      const passed = posts.filter(
+        (p) =>
+          ids.includes(p.id) &&
+          (p.state === 'PUBLISHED' ||
+            (p.state === 'QUEUE' && dayjs().isAfter(dayjs.utc(p.publishDate))))
+      );
+      const post = passed[0];
+      if (post) {
         const whatToDo = await new Promise<'schedule' | 'update' | 'cancel'>(
           (resolve) => {
             modal.openModal({
@@ -869,7 +906,7 @@ export const CalendarColumn: FC<{
                       'post_already_published_republish_warning',
                       'This post was already published. Republishing will publish it again to'
                     )}{' '}
-                    {post.integration?.name}{' '}
+                    {uniq(passed.map((p) => p.integration?.name)).join(', ')}{' '}
                     {t('republish_at', 'at')} {getDate.format('DD/MM/YYYY HH:mm')}.
                     {(!!item.interval || !!post.intervalInDays) && (
                       <div className="mt-[10px]">
@@ -920,16 +957,25 @@ export const CalendarColumn: FC<{
       }
 
       if (!item.interval) {
-        changeDate(item.id, getDate);
+        ids.forEach((id) => changeDate(id, getDate));
       }
-      const { status } = await fetch(`/posts/${item.id}/date`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          date: getDate.utc().format('YYYY-MM-DDTHH:mm:ss'),
-          action,
-        }),
-      });
-      if (status !== 500) {
+      const responses = await Promise.all(
+        ids.map((id) =>
+          fetch(`/posts/${id}/date`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              date: getDate.utc().format('YYYY-MM-DDTHH:mm:ss'),
+              action: passed.some((p) => p.id === id) ? action : 'schedule',
+            }),
+          })
+        )
+      );
+      // a channel that could not move would leave the card split in two
+      if (ids.length > 1 && responses.some(({ ok }) => !ok)) {
+        reloadCalendarView();
+        return;
+      }
+      if (responses.every(({ status }) => status !== 500)) {
         if (item.interval || action === 'schedule') {
           reloadCalendarView();
           return;
@@ -1040,7 +1086,7 @@ export const CalendarColumn: FC<{
             className={clsx(
               'h-[24px] min-w-[24px] px-[5px] mobile:h-[20px] mobile:min-w-[20px] mobile:px-[4px] rounded-[6px] flex items-center justify-center',
               getDate.isSame(currentHour, 'day') &&
-                'bg-newTableTextFocused text-black font-[600]'
+                'bg-btnPrimary text-white font-[600]'
             )}
           >
             {getDate.date()}
@@ -1051,7 +1097,7 @@ export const CalendarColumn: FC<{
         className={clsx(
           'relative flex flex-col flex-1 text-white rounded-[8px] min-h-[70px]',
           display === 'month' && 'mobile:min-h-[44px]',
-          canDrop && 'border border-[#612BD3]'
+          canDrop && 'border border-btnPrimary'
         )}
       >
         <div
@@ -1068,9 +1114,9 @@ export const CalendarColumn: FC<{
               <div className="h-full w-full bg-newSettings rounded-[10px]" />
             </div>
           )}
-          {list.map((post) => (
+          {list.map((batch) => (
             <div
-              key={post.id}
+              key={batch[0].id}
               className={clsx(
                 'text-textColor p-[2.5px] relative flex flex-col justify-center items-center'
               )}
@@ -1081,40 +1127,31 @@ export const CalendarColumn: FC<{
                   display === 'month' && 'mobile:p-0'
                 )}
               >
-                <CalendarItem
+                <CalendarBatch
                   display={display as 'day' | 'week' | 'month'}
                   isBeforeNow={isBeforeNow}
                   date={getDate}
-                  state={post.state}
-                  statistics={openStatistics(post.id)}
-                  missingRelease={openMissingRelease(post.id)}
-                  openPost={openPost(post)}
-                  editPost={editPost(post, false)}
-                  duplicatePost={editPost(post, true)}
-                  copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
-                  post={post}
-                  integrations={integrations}
-                  deletePost={deletePost(post)}
+                  batch={batch}
                 />
               </div>
             </div>
           ))}
-          {!showAll && postList.length > 3 && (
+          {!showAll && batchList.length > 3 && (
             <div
               className="text-center hover:underline py-[5px] text-textColor"
               onClick={showAllFunc}
             >
               <span className={clsx(display === 'month' && 'mobile:hidden')}>
-                {t('show_more', '+ Show more')} ({postList.length - 3})
+                {t('show_more', '+ Show more')} ({batchList.length - 3})
               </span>
               {display === 'month' && (
                 <span className="hidden mobile:inline">
-                  +{postList.length - 3}
+                  +{batchList.length - 3}
                 </span>
               )}
             </div>
           )}
-          {showAll && postList.length > 3 && (
+          {showAll && batchList.length > 3 && (
             <div
               className="text-center hover:underline py-[5px]"
               onClick={showLessFunc}
@@ -1207,6 +1244,83 @@ export const CalendarColumn: FC<{
     </div>
   );
 });
+// One card of the calendar: a post with all the channels it goes out to at
+// that time. It opens to a card per channel, for what belongs to one channel
+// only (its statistics, its link, its own date)
+const CalendarBatch: FC<{
+  date: dayjs.Dayjs;
+  isBeforeNow: boolean;
+  display: 'day' | 'week' | 'month';
+  batch: Array<
+    Post & {
+      integration: Integration;
+      tags: {
+        tag: Tags;
+      }[];
+    }
+  >;
+}> = memo(({ date, isBeforeNow, display, batch }) => {
+  const user = useUser();
+  const { integrations } = useCalendar();
+  const { editPost, deletePost, copyDebugJson, openStatistics, openMissingRelease, openPost } = usePostActions();
+  const [showChannels, setShowChannels] = useState(false);
+  const toggleChannels = useCallback(() => {
+    setShowChannels((show) => !show);
+  }, []);
+
+  // a failed channel leads the card, and the card is only published once
+  // every channel is
+  const post = batch.find((p) => p.state === 'ERROR') || batch[0];
+  const state =
+    post.state === 'ERROR' || batch.every((p) => p.state === 'PUBLISHED')
+      ? post.state
+      : batch.find((p) => p.state !== 'PUBLISHED').state;
+
+  return (
+    <>
+      <CalendarItem
+        display={display}
+        isBeforeNow={isBeforeNow}
+        date={date}
+        state={state}
+        statistics={openStatistics(post.id)}
+        missingRelease={openMissingRelease(post.id)}
+        openPost={openPost(post)}
+        editPost={editPost(post, false)}
+        duplicatePost={editPost(post, true)}
+        copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
+        post={post}
+        batch={batch}
+        showChannels={showChannels}
+        toggleChannels={toggleChannels}
+        integrations={integrations}
+        deletePost={deletePost(post, batch)}
+      />
+      {showChannels && batch.length > 1 && (
+        <div className="w-full flex flex-col gap-[8px] mt-[8px] ps-[8px] border-s-2 border-btnPrimary">
+          {batch.map((channelPost) => (
+            <CalendarItem
+              key={channelPost.id}
+              display={display}
+              isBeforeNow={isBeforeNow}
+              date={date}
+              state={channelPost.state}
+              statistics={openStatistics(channelPost.id)}
+              missingRelease={openMissingRelease(channelPost.id)}
+              openPost={openPost(channelPost)}
+              editPost={editPost(channelPost, false)}
+              duplicatePost={editPost(channelPost, true)}
+              copyDebugJson={user?.isSuperAdmin ? copyDebugJson(channelPost) : undefined}
+              post={channelPost}
+              integrations={integrations}
+              deletePost={deletePost(channelPost)}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+});
 export const CalendarItem: FC<{
   date: dayjs.Dayjs;
   isBeforeNow: boolean;
@@ -1227,6 +1341,10 @@ export const CalendarItem: FC<{
       tag: Tags;
     }[];
   };
+  // the posts of every channel the card stands for, `post` included
+  batch?: Array<Post & { integration: Integration }>;
+  showChannels?: boolean;
+  toggleChannels?: () => void;
 }> = memo((props) => {
   const t = useT();
   const {
@@ -1244,12 +1362,27 @@ export const CalendarItem: FC<{
     missingRelease,
     openPost,
     integrations,
+    batch = [post],
+    showChannels,
+    toggleChannels,
   } = props;
   const { disableXAnalytics } = useVariables();
   const user = useUser();
-  const brandMark = isBrandMark(post.integration?.providerIdentifier);
+  const several = batch.length > 1;
+  const brandMark = batch.some((p) =>
+    isBrandMark(p.integration?.providerIdentifier)
+  );
+  const ids = batch.map((p) => p.id);
+  // up to 6 icons fit a month card in one line, a longer list ends with a
+  // count. The channels that failed come first, so the count never hides them
+  const icons = sortBy(batch, (p) => (p.state === 'ERROR' ? 0 : 1)).slice(
+    0,
+    batch.length > 6 ? 5 : 6
+  );
   const reconnectSuggested = useReconnectSuggested('calendar');
-  const channel = integrations.find((p) => p.id === post.integration?.id);
+  // the note of a card of several channels is the first channel's that has one
+  const noted = batch.find((p) => p.note) || post;
+  const channel = integrations.find((p) => p.id === noted.integration?.id);
   const canReconnect = !!suggestedFeatures('calendar', channel).length;
   const showCreationMethodBadge =
     user?.impersonate &&
@@ -1263,6 +1396,7 @@ export const CalendarItem: FC<{
       type: 'post',
       item: {
         id: post.id,
+        ids,
         interval: !!post.intervalInDays,
         date,
       },
@@ -1270,7 +1404,7 @@ export const CalendarItem: FC<{
         opacity: monitor.isDragging() ? 0 : 1,
       }),
     }),
-    []
+    [ids.join(',')]
   );
   return (
     <div
@@ -1309,7 +1443,7 @@ export const CalendarItem: FC<{
           ✓
         </div>
       )}
-      {!!post.note && (
+      {!!noted.note && (
         <div
           className={clsx(
             'absolute -top-[6px] -end-[6px] z-[16] w-[18px] h-[18px] rounded-full bg-blue-500 flex items-center justify-center text-white text-[11px] font-bold',
@@ -1319,7 +1453,7 @@ export const CalendarItem: FC<{
           data-tooltip-id="tooltip"
           data-tooltip-class-name="!max-w-[400px] break-words"
           data-tooltip-content={
-            post.note +
+            noted.note +
             (canReconnect
               ? ' ' +
                 t(
@@ -1355,10 +1489,21 @@ export const CalendarItem: FC<{
         <div
           className={clsx(
             post?.tags?.[0]?.tag?.color ? 'text-shadow-tags' : '',
-            'group-hover:hidden cursor-pointer'
+            'group-hover:hidden cursor-pointer flex-1 min-w-0 truncate text-center'
           )}
         >
-          {post.tags.map((p) => p.tag.name).join(', ')}
+          {/* a day has many posts, the day view and the lists show the time
+              next to the card already */}
+          {[
+            ...(display !== 'day'
+              ? [
+                  fromUtc(post.publishDate).format(
+                    isUSCitizen() ? 'hh:mm A' : 'HH:mm'
+                  ),
+                ]
+              : []),
+            ...post.tags.map((p) => p.tag.name),
+          ].join(' · ')}
         </div>
         {copyDebugJson && (
           <div
@@ -1371,7 +1516,8 @@ export const CalendarItem: FC<{
             <CopyDebug />
           </div>
         )}
-        {(state === 'PUBLISHED' || state === 'ERROR') &&
+        {!several &&
+          (state === 'PUBLISHED' || state === 'ERROR') &&
           !post.intervalInDays &&
           post.releaseURL?.startsWith('http') && (
             <div
@@ -1384,7 +1530,9 @@ export const CalendarItem: FC<{
               <OpenPost />
             </div>
           )}{' '}
-        {((post.integration.providerIdentifier === 'x' && disableXAnalytics) || !post.releaseId || (state !== 'PUBLISHED' && state !== 'ERROR')) ? (
+        {/* the link and the statistics belong to one channel, a card of
+            several opens to them */}
+        {(several || (post.integration.providerIdentifier === 'x' && disableXAnalytics) || !post.releaseId || (state !== 'PUBLISHED' && state !== 'ERROR')) ? (
           <></>
         ) : post.releaseId === 'missing' && missingRelease ? (
           <div
@@ -1436,17 +1584,89 @@ export const CalendarItem: FC<{
         >
           <DeletePost />
         </div>
+        {several && toggleChannels && (
+          <div
+            className={clsx(
+              'flex items-center cursor-pointer shrink-0 font-[600]',
+              post?.tags?.[0]?.tag?.color && 'text-shadow-tags'
+            )}
+            onClick={toggleChannels}
+            data-tooltip-id="tooltip"
+            data-tooltip-content={
+              showChannels
+                ? t('hide_channels', 'Hide channels')
+                : t('show_channels', 'Show each channel')
+            }
+          >
+            {batch.length}
+            <ChevronDownIcon size={14} rotated={showChannels} />
+          </div>
+        )}
       </div>
       <div
         onClick={editPost}
         className={clsx(
           'gap-[5px] w-full flex h-full flex-1 rounded-br-[10px] rounded-bl-[10px] p-[8px] text-[14px] bg-newColColor',
           'relative',
+          several && 'flex-col',
           display === 'month' &&
             'mobile:p-[4px] mobile:rounded-[10px] mobile:justify-center',
-          isBeforeNow && !brandMark && '!grayscale'
+          // the dots of a card of several channels keep their color
+          isBeforeNow && !brandMark && !several && '!grayscale'
         )}
       >
+        {/* every channel of the post by its platform icon, the ones that
+            failed or are already out carry a dot. A brand mark can't be
+            covered or grayed out (see isBrandMark), so it goes without */}
+        {several && (
+          <div
+            className={clsx(
+              'flex flex-wrap items-center gap-[3px]',
+              display === 'month' && 'mobile:justify-center mobile:gap-[2px]'
+            )}
+          >
+            {icons.map((p) => (
+              <div
+                key={p.id}
+                className="relative shrink-0"
+                data-tooltip-id="tooltip"
+                data-tooltip-class-name="!max-w-[400px] break-words"
+                data-tooltip-content={
+                  (p.integration?.name || '') +
+                  (p.state === 'ERROR' && p.error ? ': ' + p.error : '')
+                }
+              >
+                <PlatformIcon
+                  identifier={p.integration?.providerIdentifier}
+                  size={16}
+                  inactive={isBeforeNow}
+                  iconClassName={clsx(
+                    'w-[16px] h-[16px] rounded-[5px]',
+                    // two side by side in a phone month cell
+                    display === 'month' && 'mobile:w-[14px] mobile:h-[14px]',
+                    isBeforeNow && '!grayscale'
+                  )}
+                  markClassName="bg-newColColor"
+                />
+                {!isBrandMark(p.integration?.providerIdentifier) &&
+                  (p.state === 'ERROR' ||
+                    (p.state === 'PUBLISHED' && state !== 'PUBLISHED')) && (
+                    <div
+                      className={clsx(
+                        'absolute -top-[3px] -end-[3px] w-[8px] h-[8px] rounded-full border border-newColColor',
+                        p.state === 'ERROR' ? 'bg-red-500' : 'bg-green-500'
+                      )}
+                    />
+                  )}
+              </div>
+            ))}
+            {batch.length > icons.length && (
+              <div className="text-[12px] text-textColor/70">
+                +{batch.length - icons.length}
+              </div>
+            )}
+          </div>
+        )}
         {/* a past post is grayed out as a whole, a brand mark can't be: its
             avatar, text and time are instead (see isBrandMark). It is also
             bigger than this avatar, so it sits under it and not on it (above
@@ -1455,6 +1675,7 @@ export const CalendarItem: FC<{
         <div
           className={clsx(
             'relative min-w-[20px]',
+            several && 'hidden',
             brandMark && 'flex flex-col items-start gap-[3px] shrink-0'
           )}
         >
@@ -1481,16 +1702,19 @@ export const CalendarItem: FC<{
         </div>
         <div
           className={clsx(
-            'w-full flex-1 flex flex-col min-h-[40px]',
+            'w-full flex-1 flex flex-col',
+            // the icons take the first line of a card of several channels
+            several ? 'min-h-[20px]' : 'min-h-[40px]',
             display === 'month' && 'mobile:hidden',
-            isBeforeNow && brandMark && '!grayscale'
+            isBeforeNow && (brandMark || several) && '!grayscale'
           )}
         >
-          <div className="text-start">
+          <div className={clsx('text-start', several && 'hidden')}>
             {state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
           </div>
             <div className="w-full relative">
               <div className="absolute top-0 start-0 w-full text-ellipsis break-words line-clamp-1 text-start">
+                {several && state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
                 {stripHtmlValidation('none', post.content, false, true, false) ||
                   t('no_content', 'no content')}
               </div>

@@ -110,6 +110,8 @@ export interface Integrations {
   stripLinks?: boolean;
   display: string;
   identifier: string;
+  // the place of the platform among the platforms
+  order?: number;
   type: string;
   picture: string;
   changeProfilePicture: boolean;

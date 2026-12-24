@@ -197,7 +197,7 @@ export function withContinueProvider<TItem, TSelection>(
           {!!onBack && (
             <div className="mt-[24px]">
               <Button type="button" onClick={onBack}>
-                {t('back_to_postiz', 'Back to Postiz')}
+                {t('back_to_postiz', 'Back to Zen Social')}
               </Button>
             </div>
           )}
@@ -242,8 +242,8 @@ export function withContinueProvider<TItem, TSelection>(
                   'flex flex-col w-full text-center gap-[10px] border border-input p-[10px] rounded-[8px]',
                   disabled || full
                     ? 'opacity-50 cursor-not-allowed'
-                    : 'hover:bg-seventh',
-                  selected && 'bg-seventh border-primary'
+                    : 'hover:bg-seventh hover:text-white',
+                  selected && 'bg-seventh text-white border-primary'
                 )}
                 onClick={disabled || full ? undefined : handleSelect(item)}
                 {...(full
@@ -301,7 +301,7 @@ export function withContinueProvider<TItem, TSelection>(
           </Button>
           {!!onBack && hasDisabled && (
             <Button type="button" secondary={true} onClick={onBack}>
-              {t('back_to_postiz', 'Back to Postiz')}
+              {t('back_to_postiz', 'Back to Zen Social')}
             </Button>
           )}
         </div>

@@ -40,27 +40,29 @@ import { WhopProvider } from '@gitroom/nestjs-libraries/integrations/social/whop
 import { MeweProvider } from '@gitroom/nestjs-libraries/integrations/social/mewe.provider';
 import { TumblrProvider } from '@gitroom/nestjs-libraries/integrations/social/tumblr.provider';
 
+// The order of this list is the order of the platforms in the app: on the
+// add-channel screen, in the channels list and on the calendar cards
 export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
-  new XProvider(),
-  new LinkedinProvider(),
-  new LinkedinPageProvider(),
-  new RedditProvider(),
+  new FacebookProvider(),
   new InstagramProvider(),
   new InstagramStandaloneProvider(),
-  new FacebookProvider(),
-  new ThreadsProvider(),
-  new YoutubeProvider(),
-  new GmbProvider(),
   new TiktokProvider(),
   new TiktokBusinessProvider(),
+  new ThreadsProvider(),
+  new XProvider(),
+  new YoutubeProvider(),
   new PinterestProvider(),
+  new LinkedinProvider(),
+  new LinkedinPageProvider(),
+  new GmbProvider(),
+  new BlueskyProvider(),
+  new RedditProvider(),
   new DribbbleProvider(),
   new DiscordProvider(),
   new SlackProvider(),
   new KickProvider(),
   new TwitchProvider(),
   new MastodonProvider(),
-  new BlueskyProvider(),
   new LemmyProvider(),
   new FarcasterProvider(),
   new TelegramProvider(),
@@ -99,6 +101,14 @@ export class IntegrationManager {
       .split(',')
       .map((p) => p.trim())
       .includes(identifier);
+  }
+
+  // the place of a provider among the platforms, an unknown one comes last
+  getProviderOrder(identifier: string) {
+    const index = socialIntegrationList.findIndex(
+      (p) => p.identifier === identifier
+    );
+    return index === -1 ? socialIntegrationList.length : index;
   }
 
   // Note: a target provider that implements `reConnect` is not supported - the

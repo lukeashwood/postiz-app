@@ -17,6 +17,8 @@ import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 import { isDisposableEmailDomain } from 'disposable-email-domains-js';
 import { isFakeDomain } from 'fakefilter';
+import { PasskeysService } from '@gitroom/nestjs-libraries/database/prisma/passkeys/passkeys.service';
+import { LoginPasskeyDto } from '@gitroom/nestjs-libraries/dtos/passkeys/passkey.dto';
 import { PaymentService } from '@gitroom/nestjs-libraries/services/payment/payment.service';
 
 @Injectable()
@@ -28,7 +30,8 @@ export class AuthService {
     private _providerManager: AuthProviderManager,
     private _attributionService: AttributionService,
     private _trackService: TrackService,
-    private _paymentService: PaymentService
+    private _paymentService: PaymentService,
+    private _passkeysService: PasskeysService
   ) {}
 
   // both packages ship their list and match subdomains of a listed domain
@@ -590,6 +593,37 @@ export class AuthService {
     }
 
     return { token: await this.storeProviderToken(provider, token) };
+  }
+
+  passkeyOptions() {
+    return this._passkeysService.loginOptions();
+  }
+
+  async passkeyLogin(
+    body: LoginPasskeyDto,
+    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string }
+  ) {
+    const user = await this._userService.getUserById(
+      await this._passkeysService.verifyLogin(body)
+    );
+    if (!user) {
+      throw new Error('This passkey is not linked to an account');
+    }
+
+    if (!user.activated) {
+      throw new Error('User is not activated');
+    }
+
+    const addedOrg =
+      addToOrg && typeof addToOrg !== 'boolean'
+        ? await this._organizationService.addUserToOrg(
+            user.id,
+            addToOrg.id,
+            addToOrg.orgId,
+            addToOrg.role
+          )
+        : false;
+    return { addedOrg, jwt: await this.jwt(user) };
   }
 
   private async jwt(user: User) {
