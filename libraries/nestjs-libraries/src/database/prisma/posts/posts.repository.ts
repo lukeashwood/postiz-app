@@ -226,7 +226,8 @@ export class PostsRepository {
     orgId: string,
     query: GetPostsDto,
     includeAttachments = false,
-    providers?: string[]
+    providers?: string[],
+    includeBatch = false
   ) {
     // Use the provided start and end dates directly
     const startDate = dayjs.utc(query.startDate).toDate();
@@ -266,6 +267,8 @@ export class PostsRepository {
       creationMethod: true,
       settings: true,
       ...(includeAttachments ? { image: true } : {}),
+      // the calendar shows the channels of one post as one card
+      ...(includeBatch ? { batchId: true } : {}),
       tags: {
         where: {
           tag: {
