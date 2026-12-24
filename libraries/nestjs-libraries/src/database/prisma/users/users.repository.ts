@@ -50,7 +50,8 @@ export class UsersRepository {
     };
 
     // (email, providerName) is unique and checked per-statement, so park the
-    // current user on a throwaway email first, then fill each freed slot
+    // current user on a throwaway email first, then fill each freed slot.
+    // A passkey stays with its row, so it would open the other login's account
     await this._transaction.model.$transaction([
       this._user.model.user.update({
         where: { id: current.id },
@@ -58,11 +59,11 @@ export class UsersRepository {
       }),
       this._user.model.user.update({
         where: { id: target.id },
-        data: currentCredentials,
+        data: { ...currentCredentials, passkeys: { deleteMany: {} } },
       }),
       this._user.model.user.update({
         where: { id: current.id },
-        data: targetCredentials,
+        data: { ...targetCredentials, passkeys: { deleteMany: {} } },
       }),
     ]);
 
