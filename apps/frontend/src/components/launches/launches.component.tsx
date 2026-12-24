@@ -541,8 +541,8 @@ export const LaunchesComponent = () => {
   const sortedIntegrations = useMemo(() => {
     return orderBy(
       integrations,
-      ['type', 'disabled', 'identifier'],
-      ['desc', 'asc', 'asc']
+      ['type', 'disabled', 'order', 'identifier'],
+      ['desc', 'asc', 'asc', 'asc']
     );
   }, [integrations]);
   const menuIntegrations = useMemo(() => {
@@ -555,8 +555,8 @@ export const LaunchesComponent = () => {
         isEmpty: p.length === 0,
         values: orderBy(
           p,
-          ['type', 'disabled', 'identifier'],
-          ['desc', 'asc', 'asc']
+          ['type', 'disabled', 'order', 'identifier'],
+          ['desc', 'asc', 'asc', 'asc']
         ),
       })),
       ['isEmpty', 'name'],
