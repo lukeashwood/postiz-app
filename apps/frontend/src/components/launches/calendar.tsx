@@ -1373,6 +1373,12 @@ export const CalendarItem: FC<{
     isBrandMark(p.integration?.providerIdentifier)
   );
   const ids = batch.map((p) => p.id);
+  // up to 6 icons fit a month card in one line, a longer list ends with a
+  // count. The channels that failed come first, so the count never hides them
+  const icons = sortBy(batch, (p) => (p.state === 'ERROR' ? 0 : 1)).slice(
+    0,
+    batch.length > 6 ? 5 : 6
+  );
   const reconnectSuggested = useReconnectSuggested('calendar');
   // the note of a card of several channels is the first channel's that has one
   const noted = batch.find((p) => p.note) || post;
@@ -1619,7 +1625,7 @@ export const CalendarItem: FC<{
               display === 'month' && 'mobile:justify-center mobile:gap-[2px]'
             )}
           >
-            {batch.slice(0, 6).map((p) => (
+            {icons.map((p) => (
               <div
                 key={p.id}
                 className="relative shrink-0"
@@ -1654,9 +1660,9 @@ export const CalendarItem: FC<{
                   )}
               </div>
             ))}
-            {batch.length > 6 && (
+            {batch.length > icons.length && (
               <div className="text-[12px] text-textColor/70">
-                +{batch.length - 6}
+                +{batch.length - icons.length}
               </div>
             )}
           </div>
